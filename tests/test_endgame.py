@@ -127,7 +127,18 @@ async def test_single_build_only_and_no_lang(cdn, mode):
         list_ids = getattr(c, f"list_{mode}")
         fetch = getattr(c, f"fetch_{mode}")
         assert list(inspect.signature(list_ids).parameters) == ["version"]
-        assert list(inspect.signature(fetch).parameters) == ["id", "version"]
+        selectors = {
+            "forgottenhall": ["stage"],
+            "apocalyptic_shadow": ["stage"],
+            "purefiction": ["stage"],
+            "odyssey": ["difficulty"],
+            "anomaly": [],
+        }
+        assert list(inspect.signature(fetch).parameters) == ["id", "version", *selectors[mode]]
+        for name in selectors[mode]:
+            parameter = inspect.signature(fetch).parameters[name]
+            assert parameter.kind == inspect.Parameter.KEYWORD_ONLY
+            assert parameter.default is None
         with pytest.raises(VersionError):
             await list_ids((LIVE, BETA))
         with pytest.raises(VersionError):

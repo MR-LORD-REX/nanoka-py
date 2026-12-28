@@ -5,7 +5,7 @@ from __future__ import annotations
 import warnings
 from pathlib import Path
 from types import TracebackType
-from typing import Self, overload
+from typing import Literal, Self, overload
 
 from ..._http import JsonHTTP
 from ..._store import JsonStore
@@ -13,7 +13,15 @@ from ...cache import RamCache
 from ...errors import InvalidArgumentError, PureFictionWarning
 from ...models import Comparison, UpdateReport, Versions
 from ._catalogs import ANOMALY, FICTION, HALL, ODYSSEY, SHADOW
-from ._endgame import fetch_season, list_seasons
+from ._character_sections import select_section, validate_section
+from ._endgame import (
+    fetch_season,
+    list_seasons,
+    select_difficulty,
+    select_stage,
+    validate_difficulty,
+    validate_stage,
+)
 from ._entities import CHARACTER, ITEM, LIGHTCONE, MONSTER, RELICSET, Selector, achievements, fetch
 from ._manifest import versions_for
 from ._update import update
@@ -21,13 +29,31 @@ from .models import (
     Achievements,
     Anomaly,
     ApocalypticShadow,
+    CharacterCharaInfo,
     CharacterDetail,
+    CharacterEnhanced,
+    CharacterExRanks,
+    CharacterGeneral,
+    CharacterLightcones,
+    CharacterMemosprite,
+    CharacterRanks,
+    CharacterRelics,
+    CharacterSection,
+    CharacterSectionComparison,
+    CharacterSectionDetail,
+    CharacterSkills,
+    CharacterSkillTrees,
+    CharacterSkin,
+    CharacterStats,
+    CharacterTeams,
+    CharacterUnique,
     EndgameIDs,
     ForgottenHall,
     ItemDetail,
     LightConeDetail,
     MonsterDetail,
     Odyssey,
+    OdysseyDifficultyName,
     PureFiction,
     RelicSetDetail,
 )
@@ -127,37 +153,380 @@ class HSRClient:
 
     @overload
     async def fetch_character_details(
-        self, identifier: int | str, versions: str | None = None, lang: str | None = None
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: None = None,
     ) -> CharacterDetail: ...
 
     @overload
     async def fetch_character_details(
-        self, identifier: int | str, versions: tuple[str, str], lang: str | None = None
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: None = None,
     ) -> Comparison[CharacterDetail]: ...
 
+    @overload
     async def fetch_character_details(
-        self, identifier: int | str, versions: Selector = None, lang: str | None = None
-    ) -> CharacterDetail | Comparison[CharacterDetail]:
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["general"],
+    ) -> CharacterGeneral: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["general"],
+    ) -> Comparison[CharacterGeneral]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["chara_info"],
+    ) -> CharacterCharaInfo: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["chara_info"],
+    ) -> Comparison[CharacterCharaInfo]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["skills"],
+    ) -> CharacterSkills: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["skills"],
+    ) -> Comparison[CharacterSkills]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["ranks"],
+    ) -> CharacterRanks: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["ranks"],
+    ) -> Comparison[CharacterRanks]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["skill_trees"],
+    ) -> CharacterSkillTrees: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["skill_trees"],
+    ) -> Comparison[CharacterSkillTrees]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["ex_ranks"],
+    ) -> CharacterExRanks: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["ex_ranks"],
+    ) -> Comparison[CharacterExRanks]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["enhanced"],
+    ) -> CharacterEnhanced: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["enhanced"],
+    ) -> Comparison[CharacterEnhanced]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["memosprite"],
+    ) -> CharacterMemosprite: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["memosprite"],
+    ) -> Comparison[CharacterMemosprite]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["unique"],
+    ) -> CharacterUnique: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["unique"],
+    ) -> Comparison[CharacterUnique]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["stats"],
+    ) -> CharacterStats: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["stats"],
+    ) -> Comparison[CharacterStats]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["relics"],
+    ) -> CharacterRelics: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["relics"],
+    ) -> Comparison[CharacterRelics]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["lightcones"],
+    ) -> CharacterLightcones: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["lightcones"],
+    ) -> Comparison[CharacterLightcones]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["teams"],
+    ) -> CharacterTeams: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["teams"],
+    ) -> Comparison[CharacterTeams]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: Literal["skin"],
+    ) -> CharacterSkin: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: Literal["skin"],
+    ) -> Comparison[CharacterSkin]: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: str | None = None,
+        lang: str | None = None,
+        *,
+        section: CharacterSection | None = None,
+    ) -> CharacterDetail | CharacterSectionDetail: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: tuple[str, str],
+        lang: str | None = None,
+        *,
+        section: CharacterSection | None = None,
+    ) -> Comparison[CharacterDetail] | CharacterSectionComparison: ...
+
+    @overload
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: Selector = None,
+        lang: str | None = None,
+        *,
+        section: CharacterSection | None = None,
+    ) -> (
+        CharacterDetail
+        | Comparison[CharacterDetail]
+        | CharacterSectionDetail
+        | CharacterSectionComparison
+    ): ...
+
+    async def fetch_character_details(
+        self,
+        identifier: int | str,
+        versions: Selector = None,
+        lang: str | None = None,
+        *,
+        section: CharacterSection | None = None,
+    ) -> (
+        CharacterDetail
+        | Comparison[CharacterDetail]
+        | CharacterSectionDetail
+        | CharacterSectionComparison
+    ):
         """Fetch a character or compare two snapshots by stable ID.
 
         Args:
             identifier: Numeric ID, digit string or exact localized character name.
             versions: One build, a (before, after) pair, or None for the highest beta.
             lang: Data language. Defaults to the client's language.
+            section: One structured top-level field, general for scalar fields and
+                image URLs, or None for the complete character. Only the returned
+                data is narrowed. Complete JSON documents are downloaded and cached.
 
         Returns:
-            A CharacterDetail or a comparison containing both snapshots and inline edits.
-            A snapshot is None if the catalog omits the entry on that side.
+            A CharacterDetail, a small typed section model, or a comparison of the
+            requested data. Section models carry id, version, lang and the selected
+            typed field. General data also includes name, Path, element and image
+            URLs. A comparison snapshot is None if its catalog omits the character.
 
         Raises:
+            InvalidArgumentError: The section is unknown or the identifier is invalid.
             AmbiguousNameError: Multiple IDs match the name.
             NotFoundError: No character matches, or a listed detail is unavailable.
             VersionError: The selector is invalid or the build is unavailable.
             LanguageError: The language is unsupported.
         """
-        return await fetch(
+        validate_section(section)
+        result = await fetch(
             self._store, CHARACTER, identifier, versions, self.lang if lang is None else lang
         )
+        return select_section(result, section)
 
     @overload
     async def fetch_lightcone_details(
@@ -320,21 +689,29 @@ class HSRClient:
         """
         return await list_seasons(self._store, HALL, version)
 
-    async def fetch_forgottenhall(self, id: int, version: str | None = None) -> ForgottenHall:
+    async def fetch_forgottenhall(
+        self, id: int, version: str | None = None, *, stage: int | None = None
+    ) -> ForgottenHall:
         """Fetch the Forgotten Hall / Memory of Chaos season for a listed ID.
 
         Args:
             id: Integer season ID from list_forgottenhall().
             version: One published build, or None for the highest beta.
+            stage: Displayed floor from 1 to 12, or None for every published floor.
+                Includes both halves and any continuation records.
 
         Returns:
-            The schedule and full season data in the client's language.
+            Season metadata and the selected floor, or all floors when stage is None.
+            The complete JSON document is downloaded and cached.
 
         Raises:
-            NotFoundError: The selected build has no such season.
+            InvalidArgumentError: The stage is not an integer from 1 to 12.
+            NotFoundError: The selected build has no such season or floor.
             VersionError: The build is unknown or the selector is invalid.
         """
-        return await fetch_season(self._store, HALL, id, version, self.lang)
+        validate_stage(stage, 12)
+        season = await fetch_season(self._store, HALL, id, version, self.lang)
+        return select_stage(season, stage)
 
     async def list_odyssey(self, version: str | None = None) -> EndgameIDs:
         """List Odyssey season IDs by availability.
@@ -347,21 +724,33 @@ class HSRClient:
         """
         return await list_seasons(self._store, ODYSSEY, version)
 
-    async def fetch_odyssey(self, id: int, version: str | None = None) -> Odyssey:
+    async def fetch_odyssey(
+        self,
+        id: int,
+        version: str | None = None,
+        *,
+        difficulty: OdysseyDifficultyName | None = None,
+    ) -> Odyssey:
         """Fetch the Odyssey season for a listed ID.
 
         Args:
             id: Integer season ID from list_odyssey().
             version: One published build, or None for the highest beta.
+            difficulty: easy, normal, hard, sojourner, or None for all difficulties.
+                Selectors use stable IDs independently of the client's language.
 
         Returns:
-            The schedule and full season data in the client's language.
+            Season metadata, restrictions, rewards and effects with the selected
+            difficulty, or all difficulties when None. Complete JSON is cached.
 
         Raises:
-            NotFoundError: The selected build has no such season.
+            InvalidArgumentError: The difficulty selector is unknown.
+            NotFoundError: The selected build has no such season or difficulty.
             VersionError: The build is unknown or the selector is invalid.
         """
-        return await fetch_season(self._store, ODYSSEY, id, version, self.lang)
+        validate_difficulty(difficulty)
+        season = await fetch_season(self._store, ODYSSEY, id, version, self.lang)
+        return select_difficulty(season, difficulty)
 
     async def list_apocalyptic_shadow(self, version: str | None = None) -> EndgameIDs:
         """List Apocalyptic Shadow season IDs by availability.
@@ -375,22 +764,28 @@ class HSRClient:
         return await list_seasons(self._store, SHADOW, version)
 
     async def fetch_apocalyptic_shadow(
-        self, id: int, version: str | None = None
+        self, id: int, version: str | None = None, *, stage: int | None = None
     ) -> ApocalypticShadow:
         """Fetch the Apocalyptic Shadow season for a listed ID.
 
         Args:
             id: Integer season ID from list_apocalyptic_shadow().
             version: One published build, or None for the highest beta.
+            stage: Displayed stage from 1 to 4, or None for every stage.
+                Includes both halves and any continuation records.
 
         Returns:
-            The schedule and full season data in the client's language.
+            Season metadata, all season buffs and the selected stage, or all
+            stages when stage is None. Complete JSON is downloaded and cached.
 
         Raises:
-            NotFoundError: The selected build has no such season.
+            InvalidArgumentError: The stage is not an integer from 1 to 4.
+            NotFoundError: The selected build has no such season or stage.
             VersionError: The build is unknown or the selector is invalid.
         """
-        return await fetch_season(self._store, SHADOW, id, version, self.lang)
+        validate_stage(stage, 4)
+        season = await fetch_season(self._store, SHADOW, id, version, self.lang)
+        return select_stage(season, stage)
 
     async def list_anomaly(self, version: str | None = None) -> EndgameIDs:
         """List Anomaly Arbitration season IDs by availability.
@@ -434,7 +829,9 @@ class HSRClient:
         _warn_pure_fiction()
         return await list_seasons(self._store, FICTION, version)
 
-    async def fetch_purefiction(self, id: int, version: str | None = None) -> PureFiction:
+    async def fetch_purefiction(
+        self, id: int, version: str | None = None, *, stage: int | None = None
+    ) -> PureFiction:
         """Fetch the Pure Fiction season for a listed ID.
 
         Deprecated:
@@ -443,13 +840,19 @@ class HSRClient:
         Args:
             id: Integer season ID from list_purefiction().
             version: One published build, or None for the highest beta.
+            stage: Displayed stage from 1 to 4, or None for every stage.
+                Includes both halves and any continuation records.
 
         Returns:
-            The schedule and full season data in the client's language.
+            Season metadata, all season effects and the selected stage, or all
+            stages when stage is None. Complete JSON is downloaded and cached.
 
         Raises:
-            NotFoundError: The selected build has no such season.
+            InvalidArgumentError: The stage is not an integer from 1 to 4.
+            NotFoundError: The selected build has no such season or stage.
             VersionError: The build is unknown or the selector is invalid.
         """
+        validate_stage(stage, 4)
         _warn_pure_fiction()
-        return await fetch_season(self._store, FICTION, id, version, self.lang)
+        season = await fetch_season(self._store, FICTION, id, version, self.lang)
+        return select_stage(season, stage)

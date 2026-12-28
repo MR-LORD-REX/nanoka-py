@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal, TypeAlias
 
 from pydantic import BaseModel, Field, JsonValue, computed_field, field_validator
 
 from .._images import image
 from .common import Effect, GameData, Icon, Number
+
+OdysseyDifficultyName: TypeAlias = Literal["easy", "normal", "hard", "sojourner"]
 
 
 class EndgameIDs(BaseModel):
@@ -260,7 +262,7 @@ class ForgottenHall(Season):
 
     @property
     def stages(self) -> list[Stage]:
-        """Return all published floors, including continuation records."""
+        """Return this response's floors, including continuation records."""
         return self.level
 
 
@@ -275,7 +277,7 @@ class ApocalypticShadow(Season):
 
     @property
     def stages(self) -> list[Stage]:
-        """Return fights in provider order."""
+        """Return this response's fights in provider order."""
         return self.level
 
 
@@ -289,7 +291,7 @@ class PureFiction(Season):
 
     @property
     def stages(self) -> list[Stage]:
-        """Return all published stages."""
+        """Return this response's stages, including continuation records."""
         return self.level
 
 
@@ -389,5 +391,5 @@ class Odyssey(Season):
 
     @property
     def stages(self) -> list[OdysseyStage]:
-        """Return journeys in difficulty and stage order."""
+        """Return journeys for the difficulties included in this response."""
         return [stage for difficulty in self.difficulty for stage in difficulty.level]

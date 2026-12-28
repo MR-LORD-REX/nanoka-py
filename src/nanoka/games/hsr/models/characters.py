@@ -245,34 +245,17 @@ class Team(GameData):
     backup_group_list3: list[int] = Field(default_factory=list)
 
 
-class CharacterDetail(PathDetails, AbilitySet):
-    """A complete character snapshot with art URLs and unmodified skill parameters."""
+class CharacterGeneral(PathDetails):
+    """Scalar character details, metadata and image URLs without nested kit data."""
 
-    chara_info: CharacterInfo = Field(default_factory=CharacterInfo)
     avatar_vo_tag: str | None = None
     sp_need: int | None = None
     damage_type: str | None = None
     release: int | None = None
-    ex_ranks: dict[str, Eidolon] = Field(default_factory=dict)
-    enhanced: dict[str, EnhancedForm] = Field(default_factory=dict)
-    memosprite: Memosprite | None = None
-    unique: dict[str, SkillReference] = Field(default_factory=dict)
-    stats: dict[str, CharacterStat] = Field(default_factory=dict)
-    relics: RelicBuild | None = None
-    lightcones: list[int] = Field(default_factory=list)
-    teams: list[Team] = Field(default_factory=list)
-    skin: dict[str, str | None] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def _images(self) -> Self:
+    def _portrait(self) -> Self:
         self.icon = image("avatarshopicon", self.id)
-        if self.memosprite:
-            self._link_icons(self.memosprite.skills)
-        for rank, entry in self.ranks.items():
-            if not entry.bg_image_path and rank.isdigit():
-                entry.bg_image_path = image(
-                    f"rank/_dependencies/textures/{self.id}", f"{self.id}_Rank_{rank}"
-                )
         return self
 
     @computed_field
@@ -298,3 +281,29 @@ class CharacterDetail(PathDetails, AbilitySet):
     def element_icon(self) -> str | None:
         """Return the damage-type icon URL."""
         return image("element", self.element) if self.element else None
+
+
+class CharacterDetail(CharacterGeneral, AbilitySet):
+    """A complete character snapshot with art URLs and unmodified skill parameters."""
+
+    chara_info: CharacterInfo = Field(default_factory=CharacterInfo)
+    ex_ranks: dict[str, Eidolon] = Field(default_factory=dict)
+    enhanced: dict[str, EnhancedForm] = Field(default_factory=dict)
+    memosprite: Memosprite | None = None
+    unique: dict[str, SkillReference] = Field(default_factory=dict)
+    stats: dict[str, CharacterStat] = Field(default_factory=dict)
+    relics: RelicBuild | None = None
+    lightcones: list[int] = Field(default_factory=list)
+    teams: list[Team] = Field(default_factory=list)
+    skin: dict[str, str | None] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _images(self) -> Self:
+        if self.memosprite:
+            self._link_icons(self.memosprite.skills)
+        for rank, entry in self.ranks.items():
+            if not entry.bg_image_path and rank.isdigit():
+                entry.bg_image_path = image(
+                    f"rank/_dependencies/textures/{self.id}", f"{self.id}_Rank_{rank}"
+                )
+        return self

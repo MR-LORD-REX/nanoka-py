@@ -9,9 +9,64 @@ from ..._store import Document, JsonStore
 from ...errors import DataError, InvalidArgumentError, NotFoundError
 from ._catalogs import ANOMALY, HALL, Mode, check_catalog, validate_model
 from ._manifest import language, versions_for
-from .models.endgame import EndgameIDs, Schedule, Season
+from .models.endgame import (
+    ApocalypticShadow,
+    EndgameIDs,
+    ForgottenHall,
+    Odyssey,
+    OdysseyDifficultyName,
+    PureFiction,
+    Schedule,
+    Season,
+)
 
 S = TypeVar("S", bound=Season)
+F = TypeVar("F", ForgottenHall, ApocalypticShadow, PureFiction)
+_DIFFICULTIES: dict[OdysseyDifficultyName, int] = {
+    "easy": 1,
+    "normal": 2,
+    "hard": 3,
+    "sojourner": 4,
+}
+
+
+def validate_stage(stage: int | None, maximum: int) -> None:
+    if stage is not None and (type(stage) is not int or not 1 <= stage <= maximum):
+        raise InvalidArgumentError(f"stage must be an integer from 1 to {maximum}, or None.")
+
+
+def select_stage(season: F, stage: int | None) -> F:
+    if stage is None:
+        return season
+    main = [floor for floor in season.level if not floor.pre_id]
+    if stage > len(main):
+        raise NotFoundError(f"Season {season.id} in {season.version} has no stage {stage}.")
+    included = {main[stage - 1].id}
+    # Continuations can themselves have continuations, even out of document order.
+    while True:
+        descendants = {floor.id for floor in season.level if floor.pre_id in included}
+        if descendants <= included:
+            break
+        included.update(descendants)
+    return season.model_copy(update={"level": [s for s in season.level if s.id in included]})
+
+
+def validate_difficulty(difficulty: OdysseyDifficultyName | None) -> None:
+    if difficulty is not None and (
+        not isinstance(difficulty, str) or difficulty not in _DIFFICULTIES
+    ):
+        raise InvalidArgumentError(f"difficulty must be None or one of {list(_DIFFICULTIES)}.")
+
+
+def select_difficulty(season: Odyssey, difficulty: OdysseyDifficultyName | None) -> Odyssey:
+    if difficulty is None:
+        return season
+    selected = [entry for entry in season.difficulty if entry.id == _DIFFICULTIES[difficulty]]
+    if not selected:
+        raise NotFoundError(
+            f"Odyssey season {season.id} in {season.version} has no {difficulty} difficulty."
+        )
+    return season.model_copy(update={"difficulty": selected})
 
 
 def parse_calendar(data: Document) -> dict[str, Schedule]:
