@@ -20,6 +20,7 @@ from .errors import (
 from .games.hsr import HonkaiStarRailClient, HSRClient
 from .models import Change, Comparison, TextSpan, UpdateReport, Versions
 from .text import compare_text
+from .version import __version__
 
 __all__ = [
     "AmbiguousNameError",
@@ -44,5 +45,6 @@ __all__ = [
     "UpdateReport",
     "VersionError",
     "Versions",
+    "__version__",
     "compare_text",
 ]

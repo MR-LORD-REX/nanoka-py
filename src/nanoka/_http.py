@@ -11,6 +11,7 @@ import aiohttp
 
 from ._logging import logger
 from .errors import ClientClosedError, DataError, HTTPError, InvalidArgumentError
+from .version import __version__
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +73,7 @@ class JsonHTTP:
             self._session = aiohttp.ClientSession(
                 timeout=self.timeout,
                 headers={
-                    "User-Agent": "nanoka-py/0.1 (HSR JSON data client)",
+                    "User-Agent": f"nanoka-py/{__version__} (HSR JSON data client)",
                     "Accept": "application/json",
                 },
             )
