@@ -1,0 +1,47 @@
+# nanoka-py
+
+An async Python library for [Nanoka](https://hsr.nanoka.cc/) game data, starting with **Honkai: Star Rail**.
+Fetch localized Pydantic models, compare builds, and inspect endgame schedules.
+The library caches JSON in `.nanoka_cache/` and returns image URLs. It never fetches image files.
+
+## Start here
+
+Use Python 3.11 or newer. From this checkout, run `python -m pip install .`.
+
+```python
+import asyncio
+from nanoka import Nanoka, RamCache
+
+
+async def main() -> None:
+    async with Nanoka.HSR(ram_cache=RamCache()) as hsr:
+        character = await hsr.fetch_character_details(1514)
+        print(character.version, character.name, character.art)
+
+        diff = await hsr.fetch_character_details(1514, ("live", "beta"))
+        for edit in diff.changes[:5]:
+            print(edit.path, edit.before, edit.after)
+
+        hall = await hsr.list_forgottenhall()
+        if hall.live:
+            season = await hsr.fetch_forgottenhall(hall.live[0])
+            print(season.name, len(season.stages))
+
+
+asyncio.run(main())
+```
+
+The first lookup downloads the manifest and just the documents it needs.
+Use `await hsr.update_assets()` for the current live and highest beta builds in English.
+Use `await hsr.update_assets("live", "ja")` for a single build and language.
+`await hsr.update_assets(all=True)` downloads every published build in every language.
+
+- [Getting started](docs/guides/getting-started.md) covers `Nanoka().hsr`, `HSRClient`, and closing clients.
+- [Cache and versions](docs/guides/cache.md) covers offline reads, updates, and shared RAM.
+- [Star Rail](docs/hsr/details.md) covers characters, equipment, items, monsters, and achievements.
+- [Comparisons](docs/hsr/comparisons.md) explains inline changes and additions.
+- [Endgame](docs/hsr/endgame.md) covers all five modes.
+- [Development](docs/development/index.md) covers tests and serving the docs.
+
+This project is an independent client. Game data and artwork belong to their respective owners.
+Data is supplied by [Nanoka](https://hsr.nanoka.cc/).
