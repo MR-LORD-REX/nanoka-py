@@ -1,11 +1,11 @@
 # Getting started
 
-## Install from a checkout
+## Install from PyPI
 
-Run this command in the directory containing `pyproject.toml` with Python 3.11 or newer.
+Use Python 3.11 or newer.
 
 ```sh
-python -m pip install .
+pip install nanoka-py
 ```
 
 The project name is `nanoka-py`. Python imports use `nanoka`.

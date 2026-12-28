@@ -4,6 +4,10 @@ Use Nanoka's game database from Python 3.11+ with async clients and Pydantic v2.
 The first supported game is **Honkai: Star Rail**. The same client can look up one
 entry, prepare a local database, or compare changes between published builds.
 
+```sh
+pip install nanoka-py
+```
+
 ```python
 import asyncio
 from nanoka import Nanoka

@@ -4,9 +4,15 @@ An async Python library for [Nanoka](https://hsr.nanoka.cc/) game data, starting
 Fetch localized Pydantic models, compare builds, and inspect endgame schedules.
 The library caches JSON in `.nanoka_cache/` and returns image URLs. It never fetches image files.
 
-## Start here
+## Installation
 
-Use Python 3.11 or newer. From this checkout, run `python -m pip install .`.
+Install from PyPI with Python 3.11 or newer.
+
+```sh
+pip install nanoka-py
+```
+
+## Quick start
 
 ```python
 import asyncio
