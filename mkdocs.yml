@@ -1,0 +1,65 @@
+site_name: nanoka-py
+site_description: Typed async Python access to Nanoka game data
+strict: true
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/weather-night
+        name: Use dark mode
+    - scheme: slate
+      primary: indigo
+      accent: deep purple
+      toggle:
+        icon: material/weather-sunny
+        name: Use light mode
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            show_if_no_docstring: true
+            members_order: source
+            merge_init_into_class: true
+            separate_signature: true
+            signature_crossrefs: false
+            filters: ["!^_"]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.inlinehilite
+  - toc:
+      permalink: true
+nav:
+  - Home: index.md
+  - Guides:
+      - Getting started: guides/getting-started.md
+      - Builds and caching: guides/cache.md
+      - Errors and logging: guides/errors.md
+  - "Honkai: Star Rail":
+      - Details and achievements: hsr/details.md
+      - Comparing versions: hsr/comparisons.md
+      - Endgame seasons: hsr/endgame.md
+  - API reference:
+      - Clients: reference/clients.md
+      - Shared models: reference/shared.md
+      - HSR details: reference/hsr/details.md
+      - HSR endgame: reference/hsr/endgame.md
+  - Development: development/index.md
