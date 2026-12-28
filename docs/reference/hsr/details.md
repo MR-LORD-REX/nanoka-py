@@ -84,6 +84,74 @@
     options:
       heading_level: 3
 
+## Character sections
+
+The keyword-only `section` argument returns one of these small models, or a
+`Comparison` with the same model on each side. Structured sections carry
+`id`, `version`, `lang` and the selected field. The `CharacterSection` literal
+type lists accepted names. See [section selection](../../hsr/details.md#select-a-character-section)
+for examples and the complete mapping.
+
+::: nanoka.games.hsr.models.character_sections.CharacterSectionData
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.characters.CharacterGeneral
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterCharaInfo
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterSkills
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterRanks
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterSkillTrees
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterExRanks
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterEnhanced
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterMemosprite
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterUnique
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterStats
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterRelics
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterLightcones
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterTeams
+    options:
+      heading_level: 3
+
+::: nanoka.games.hsr.models.character_sections.CharacterSkin
+    options:
+      heading_level: 3
+
 ## Light cones and relics
 
 ::: nanoka.games.hsr.models.equipment.LightConeDetail

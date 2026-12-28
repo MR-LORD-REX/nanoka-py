@@ -19,7 +19,7 @@ async def compare(hsr: HSRClient) -> None:
             print(span.kind, repr(span.text))
 ```
 
-The snapshots are complete typed models, including unchanged fields. If a
+By default, snapshots are complete typed models, including unchanged fields. If a
 name changed, a match on either side selects the same numeric ID in both builds.
 When that ID exists in only one catalog, the missing side is `None` and the
 whole-entry edit has an empty path. Missing detail files for a listed ID raise
@@ -39,6 +39,30 @@ The comparison omits the snapshot's build and language metadata and derived
 Pydantic computed fields. Lists are compared by position. Raw text spans preserve
 the original markup and whitespace, so dropping added runs recovers the old text
 and dropping removed runs recovers the new text.
+
+## Compare a character section
+
+Use the same `section` selector as a single character lookup to narrow both
+snapshots and their changes.
+
+```python
+from nanoka import HSRClient
+
+
+async def compare_skills(hsr: HSRClient) -> None:
+    diff = await hsr.fetch_character_details(1514, ("live", "beta"), section="skills")
+    if diff.before is not None and diff.after is not None:
+        print(diff.before.skills["151401"].description_at(6))
+        print(diff.after.skills["151401"].description_at(6))
+    for edit in diff.changes:
+        print(edit.path, edit.before, edit.after)
+```
+
+This returns `Comparison[CharacterSkills]`. Each side contains only `id`,
+`version`, `lang`, and `skills`. Edits to lore, ranks or other sections are
+excluded. `section="general"` compares scalar general fields. Missing characters
+still produce a `None` snapshot and a whole-entry addition or removal containing
+only the selected data. Omit `section` to compare the complete character.
 
 ## Display changes at a chosen skill level
 

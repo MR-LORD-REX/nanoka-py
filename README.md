@@ -24,6 +24,9 @@ async def main() -> None:
         character = await hsr.fetch_character_details(1514)
         print(character.version, character.name, character.art)
 
+        kit = await hsr.fetch_character_details(1514, section="skills")
+        print(kit.skills["151401"].description_at(6))
+
         diff = await hsr.fetch_character_details(1514, ("live", "beta"))
         for edit in diff.changes[:5]:
             print(edit.path, edit.before, edit.after)
@@ -41,6 +44,12 @@ The first lookup downloads the manifest and just the documents it needs.
 Use `await hsr.update_assets()` for the current live and highest beta builds in English.
 Use `await hsr.update_assets("live", "ja")` for a single build and language.
 `await hsr.update_assets(all=True)` downloads every published build in every language.
+
+Character lookups accept `section="general"` or a structured field such as
+`"skills"` or `"ranks"` for small typed responses. Comparisons support the same
+selector. Endgame lookups can select a displayed `stage` or an Odyssey
+`difficulty`, while retaining season details and effects. Selectors narrow the
+response and keep complete JSON documents in the cache.
 
 - [Getting started](docs/guides/getting-started.md) covers `Nanoka().hsr`, `HSRClient`, and closing clients.
 - [Cache and versions](docs/guides/cache.md) covers offline reads, updates, and shared RAM.

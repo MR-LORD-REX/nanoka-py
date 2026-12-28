@@ -1,6 +1,6 @@
 # Details and achievements
 
-The five detail lookups have the same signature.
+The five detail lookups share identifier, version and language arguments.
 `identifier` accepts a positive integer, a numeric string, or an exact name.
 `versions` accepts one build, two builds as a tuple, or `None` for the highest beta.
 `lang` overrides the client's language for this call.
@@ -44,6 +44,57 @@ parameters, or `format_description(text, params)` for an arbitrary effect.
 An unavailable skill level returns `None`. Unsupported placeholders are preserved.
 Skill icons are URLs when Nanoka links an icon to the skill or its type.
 Exploration attacks and innate traces without a linked icon return `None`.
+
+## Select a character section
+
+Pass the keyword-only `section` argument to return a small typed Pydantic model.
+Omit it, or use `section=None`, for the complete `CharacterDetail`.
+
+```python
+from nanoka import HSRClient
+
+
+async def selected_details(hsr: HSRClient) -> None:
+    kit = await hsr.fetch_character_details(1514, section="skills")
+    print(kit.id, kit.version, kit.lang)
+    print(kit.skills["151401"].description_at(6))
+
+    general = await hsr.fetch_character_details(1514, section="general")
+    print(general.name, general.path, general.element, general.art)
+```
+
+Every structured section response contains `id`, `version`, `lang`, and the
+selected field. For example, `CharacterSkills` exposes typed `.skills` and its
+serialized output omits ranks, stats and other sections. Linked skill icons and
+eidolon art remain available. Empty or unpublished sections return their typed
+empty value, such as `{}`, `[]`, or `None`.
+
+| Section | Result model | Selected data |
+| --- | --- | --- |
+| `general` | `CharacterGeneral` | Scalar fields, Path, element, stars and image URLs |
+| `chara_info` | `CharacterCharaInfo` | Faction, voices and stories |
+| `skills` | `CharacterSkills` | Combat skills |
+| `ranks` | `CharacterRanks` | Regular eidolons |
+| `skill_trees` | `CharacterSkillTrees` | Trace levels, bonuses and materials |
+| `ex_ranks` | `CharacterExRanks` | Additional unlock ranks |
+| `enhanced` | `CharacterEnhanced` | Enhanced kits |
+| `memosprite` | `CharacterMemosprite` | Summoned companion, or `None` |
+| `unique` | `CharacterUnique` | Referenced skills and effects |
+| `stats` | `CharacterStats` | Base stats and ascension costs |
+| `relics` | `CharacterRelics` | Recommended relic build, or `None` |
+| `lightcones` | `CharacterLightcones` | Recommended light cone IDs |
+| `teams` | `CharacterTeams` | Team suggestions |
+| `skin` | `CharacterSkin` | Published skin details |
+
+Import these models and the `CharacterSection` literal type from
+`nanoka.games.hsr.models`. General responses retain metadata and scalar fields
+such as name and description, plus computed display fields. They omit nested
+objects and lists. Unknown section selectors raise `InvalidArgumentError`.
+
+Sections narrow the returned data. The client still downloads and caches the
+complete JSON document, so later lookups can select another section or the full
+character. A two-version lookup returns the same selected type on both sides
+with changes limited to that selection. See [comparisons](comparisons.md).
 
 ## Equipment, items, and monsters
 

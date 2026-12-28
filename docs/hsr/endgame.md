@@ -34,6 +34,53 @@ async def seasons(hsr: HSRClient) -> None:
             print(difficulty.name, difficulty.avatar_count, len(difficulty.level))
 ```
 
+## Select a stage or difficulty
+
+The fetch methods accept optional keyword-only selectors. Leaving a selector
+as `None` returns the complete season.
+
+| Method | Selector | Allowed values |
+| --- | --- | --- |
+| `fetch_forgottenhall` | `stage` | Integers 1–12 |
+| `fetch_apocalyptic_shadow` | `stage` | Integers 1–4 |
+| `fetch_purefiction` | `stage` | Integers 1–4 |
+| `fetch_odyssey` | `difficulty` | `"easy"`, `"normal"`, `"hard"`, `"sojourner"` |
+
+```python
+from nanoka import HSRClient
+
+
+async def selected_seasons(hsr: HSRClient) -> None:
+    hall = await hsr.fetch_forgottenhall(1037, stage=12)
+    shadow = await hsr.fetch_apocalyptic_shadow(3023, stage=4)
+    fiction = await hsr.fetch_purefiction(2028, stage=4)
+    voyage = await hsr.fetch_odyssey(4001, difficulty="sojourner")
+
+    print(hall.stages, shadow.buff_list1)
+    print(fiction.buff, fiction.option, fiction.sub_option)
+    print(voyage.difficulty[0].name, voyage.reward)
+```
+
+`stage` selects the displayed floor number using the order of main stages in
+the document. It includes both battle halves and every linked continuation
+record, preserving their published order. Internal IDs differ from displayed
+floor numbers. For example, floor 12 can contain records `5612` and `5613`.
+Season metadata, schedules and effects are retained, including all Pure Fiction
+buffs, options and sub-options. Historical Hall seasons with more than 12 floors
+still return every floor when `stage` is omitted.
+
+Odyssey retains common season data, restrictions, fortunes, benedictions and
+rewards, with exactly the selected entry in `.difficulty`. Selectors use stable
+IDs 1–4 for easy, normal, hard and sojourner, independently of localized labels.
+The allowed names are also exported as the `OdysseyDifficultyName` literal type
+from `nanoka.games.hsr.models`. Anomaly has no additional selector.
+
+Invalid selector values, including booleans and out-of-range stage numbers,
+raise `InvalidArgumentError` before downloading anything. A valid stage or
+difficulty missing from the selected season raises `NotFoundError`. Filters
+narrow returned models while the complete JSON remains in the disk and RAM
+caches for future lookups.
+
 ## Calendar rules
 
 - Times without offsets are treated as UTC, matching the HSR reference client.

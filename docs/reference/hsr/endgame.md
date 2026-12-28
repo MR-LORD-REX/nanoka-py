@@ -16,6 +16,10 @@
 
 ## Season details
 
+Stage-filtered responses use the same season models and retain schedules and
+season effects. Odyssey filters retain common fields with one entry in
+`difficulty`. See [stage and difficulty selectors](../../hsr/endgame.md#select-a-stage-or-difficulty).
+
 ::: nanoka.games.hsr.models.endgame.ForgottenHall
     options:
       heading_level: 3
