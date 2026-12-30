@@ -12,3 +12,6 @@ site/
 .ruff_cache/
 .coverage
 htmlcov/
+
+test.py
+data.json
