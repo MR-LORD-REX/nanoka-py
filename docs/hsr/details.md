@@ -19,6 +19,45 @@ language first, then in other published translations. Item names are taken
 from the chosen localized item file. Duplicate names raise `AmbiguousNameError`
 with a list of IDs, which is useful for characters with multiple Paths.
 
+## Browse and search catalogs
+
+List methods take `version=None`; search methods take `query: str, version=None`.
+Both return `list[CatalogEntry]`, sorted by ascending numeric ID. Each entry has
+`.id: int` and `.name: str | None`.
+
+| Catalog | List method | Search method |
+| --- | --- | --- |
+| Characters | `list_characters` | `search_characters` |
+| Items | `list_items` | `search_items` |
+| Light cones | `list_lightcones` | `search_lightcones` |
+| Relic sets | `list_relicsets` | `search_relicsets` |
+| Monsters | `list_monsters` | `search_monsters` |
+
+Names are plain text in the client's language, falling back to English, then
+another available translation. An unpublished name is `None`.
+Search matches a substring of the displayed name. Both query and name have
+markup removed with `plain_text`, Unicode NFKC normalization and `casefold()`
+applied, and whitespace trimmed and collapsed. No matches returns `[]`;
+unnamed entries do not match. A nonstring query or one that becomes blank after
+normalization raises `InvalidArgumentError` before any I/O.
+
+Lists and searches accept the same single build or
+[version alias](../guides/cache.md#choose-a-build): `"live"`, `"beta"`, `"latest"`,
+or `"v1"` through `"v5"`. `None` selects the highest beta. Comparison tuples
+raise `VersionError`.
+
+```python
+from nanoka import HSRClient
+
+
+async def browse(hsr: HSRClient) -> None:
+    for entry in await hsr.list_characters(version="live"):
+        print(entry.id, entry.name)
+
+    for entry in await hsr.search_items("jade", version="live"):
+        print(entry.id, entry.name)
+```
+
 ## Inspect a skill
 
 ```python

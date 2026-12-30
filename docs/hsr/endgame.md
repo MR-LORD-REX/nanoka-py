@@ -1,18 +1,36 @@
 # Endgame seasons
 
 Call a list method to discover numeric season IDs. Each returns an
-`EndgameIDs` model with `all`, `live`, and `upcoming` lists. Fetch a season
-by passing an integer from that mode's list. Both methods accept a single
-`version` or default to the highest beta. Season details use the client's
-language. There is no per-call language parameter.
+`EndgameIDs` model retaining its `all`, `live`, and `upcoming` ID lists, plus
+`entries: list[CatalogEntry]` with `.id: int` and `.name: str | None` on each entry.
+Entries are sorted by ascending numeric ID. Fetch a season by passing an integer
+from that mode's list or an entry's `.id`.
 
-| Mode | List method | Detail method |
-| --- | --- | --- |
-| Forgotten Hall and Memory of Chaos | `list_forgottenhall()` | `fetch_forgottenhall(id)` |
-| Odyssey | `list_odyssey()` | `fetch_odyssey(id)` |
-| Apocalyptic Shadow | `list_apocalyptic_shadow()` | `fetch_apocalyptic_shadow(id)` |
-| Anomaly Arbitration | `list_anomaly()` | `fetch_anomaly(id)` |
-| Pure Fiction | `list_purefiction()` | `fetch_purefiction(id)` |
+| Mode | List method | Search method | Detail method |
+| --- | --- | --- | --- |
+| Forgotten Hall and Memory of Chaos | `list_forgottenhall()` | `search_forgottenhall(query)` | `fetch_forgottenhall(id)` |
+| Odyssey | `list_odyssey()` | `search_odyssey(query)` | `fetch_odyssey(id)` |
+| Apocalyptic Shadow | `list_apocalyptic_shadow()` | `search_apocalyptic_shadow(query)` | `fetch_apocalyptic_shadow(id)` |
+| Anomaly Arbitration | `list_anomaly()` | `search_anomaly(query)` | `fetch_anomaly(id)` |
+| Pure Fiction | `list_purefiction()` | `search_purefiction(query)` | `fetch_purefiction(id)` |
+
+Search methods take `query: str, version=None` and return `list[CatalogEntry]`
+sorted by ascending numeric ID. Entry names and season details use the client's
+language; entry names are plain text with English, then another available
+translation as fallbacks, or `None` if unnamed. There is no per-call language
+parameter.
+
+Search matches a substring of the displayed name using the same rules as
+[catalog search](details.md#browse-and-search-catalogs): remove markup with
+`plain_text`, apply Unicode NFKC normalization and `casefold()`, and trim and
+collapse whitespace in both query and name. No matches returns `[]`; unnamed
+entries do not match. A nonstring query or one that becomes blank after
+normalization raises `InvalidArgumentError` before any I/O.
+
+All methods accept a single `version` build or
+[version alias](../guides/cache.md#choose-a-build), including `"live"`, `"beta"`,
+`"latest"`, and `"v1"` through `"v5"`. The default `version=None` selects the
+highest beta. Comparison tuples raise `VersionError`.
 
 ```python
 from nanoka import HSRClient
@@ -20,6 +38,12 @@ from nanoka import HSRClient
 
 async def seasons(hsr: HSRClient) -> None:
     hall = await hsr.list_forgottenhall()
+    for entry in hall.entries:
+        print(entry.id, entry.name)
+
+    for entry in await hsr.search_forgottenhall("memory", version="live"):
+        print(entry.id, entry.name)
+
     for season_id in hall.live:
         season = await hsr.fetch_forgottenhall(season_id)
         print(season.name, season.schedule.live_end)
@@ -93,8 +117,9 @@ caches for future lookups.
 - When no official window is active, the highest undated Anomaly Arbitration
   ID in the live build is the inferred live season. Earlier undated seasons
   and permanent floors stay in `all`.
-- An absent Odyssey or Pure Fiction catalog yields empty lists. Fetching an
-  unavailable ID raises `NotFoundError`.
+- An absent optional mode catalog (Odyssey or Pure Fiction) yields empty ID lists
+  and `entries=[]`; its search returns `[]`. Fetching an unavailable ID raises
+  `NotFoundError`.
 
 Odyssey data for version 5.0 first appears in beta catalogs such as
 [4.8.51](https://static.nanoka.cc/hsr/4.8.51/maze_odyssey.json).
@@ -102,8 +127,8 @@ The detail includes difficulties, journey nodes, character restrictions, fortune
 benedictions and rewards.
 
 !!! warning "Pure Fiction deprecation"
-    Pure Fiction is scheduled for removal in game version 5.0. Both list and
-    fetch methods emit `PureFictionWarning`, a `DeprecationWarning` subclass.
+    Pure Fiction is scheduled for removal in game version 5.0. Its list, search,
+    and fetch methods emit `PureFictionWarning`, a `DeprecationWarning` subclass.
     Select an older available build to inspect historical seasons.
 
 See the [endgame types](../reference/hsr/endgame.md) for the floor and wave structures.

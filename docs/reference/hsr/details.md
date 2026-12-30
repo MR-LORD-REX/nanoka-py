@@ -2,6 +2,10 @@
 
 ## Common fields
 
+::: nanoka.games.hsr.models.common.CatalogEntry
+    options:
+      heading_level: 3
+
 ::: nanoka.games.hsr.models.common.Details
     options:
       heading_level: 3
