@@ -71,6 +71,10 @@ def _warn_pure_fiction() -> None:
 class HSRClient:
     """A reusable client for Nanoka's Honkai: Star Rail JSON documents.
 
+    Wherever a build is accepted, use its exact ID or an alias such as
+    `live`, `beta`, `latest`, or `v1` through `v5`. Numbered aliases select
+    the current live release's .51 through .55 builds when published.
+
     Args:
         cache_dir: Directory created when the first JSON document is saved.
         ram_cache: Caller-owned decoded JSON cache, or None for disk reads.
@@ -123,6 +127,9 @@ class HSRClient:
 
     async def get_versions(self) -> Versions:
         """Read the HSR manifest, downloading it on the first online lookup.
+
+        Use `builds.resolve("v1")` on the result to check the first beta
+        without downloading any of its data.
 
         Returns:
             Published, live and beta builds and available languages.

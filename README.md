@@ -45,6 +45,11 @@ Use `await hsr.update_assets()` for the current live and highest beta builds in 
 Use `await hsr.update_assets("live", "ja")` for a single build and language.
 `await hsr.update_assets(all=True)` downloads every published build in every language.
 
+Use `"v1"` through `"v5"` for numbered betas of the live release. With `4.8` live,
+`await hsr.fetch_character_details(1514, ("v1", "v2"))` compares `4.8.51` and
+`4.8.52`. If either build is unavailable, `VersionError` lists the current beta
+IDs, including intermediate builds such as `4.8.51+17772778`.
+
 Character lookups accept `section="general"` or a structured field such as
 `"skills"` or `"ranks"` for small typed responses. Comparisons support the same
 selector. Endgame lookups can select a displayed `stage` or an Odyssey

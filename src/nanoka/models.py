@@ -44,21 +44,35 @@ class Versions(BaseModel):
         """Select a build for a query.
 
         Args:
-            version: Published version, live, beta, latest, or None for the beta.
+            version: Exact build, live, beta, latest, v1 through v5, or None for the beta.
+                Numbered aliases select the live release's .51 through .55 builds.
 
         Returns:
             The exact build identifier on the CDN.
 
         Raises:
-            VersionError: The version selector is invalid or unpublished.
+            VersionError: The selector is invalid or unpublished. For a missing numbered
+                beta, the message lists current builds including intermediate revisions.
         """
         if version is None:
             return self.beta
         if not isinstance(version, str):
             raise VersionError("Expected one version string or None.")
         version = version.strip()
+        alias = version.casefold()
+        release = self.live.partition("+")[0]
+        betas = {f"v{n}": f"{release}.5{n}" for n in range(1, 6)}
+        if alias in betas:
+            target = betas[alias]
+            if target in self.available:
+                return target
+            current = [b for b in self.available if b.partition("+")[0] in betas.values()]
+            raise VersionError(
+                f"{version!r} ({target}) is unavailable. "
+                f"Current beta versions: {', '.join(current) or 'none'}."
+            )
         selected = {"live": self.live, "beta": self.beta, "latest": self.latest or self.beta}.get(
-            version.casefold(), version
+            alias, version
         )
         if selected not in self.available:
             raise VersionError(

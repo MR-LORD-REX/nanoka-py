@@ -12,12 +12,33 @@ you call `update_assets()`. This keeps consecutive calls on the same published b
 | `None` or `"beta"` | Highest published build, comparing numeric components |
 | `"live"` | Current public release named by the manifest |
 | `"latest"` | Provider's latest entry, falling back to the highest build |
+| `"v1"` through `"v5"` | Numbered betas of the live release, from `.51` through `.55` |
 | `"4.8.51+17772778"` | Exact build, if present in the current manifest |
 | `("live", "beta")` | Two snapshots for [detail comparisons](../hsr/comparisons.md) |
 
-A build suffix such as `+17772778` is part of its identity. The build without
-that suffix can also have a different dataset. When the provider retires a version
-from the manifest, a lookup using the new manifest raises `VersionError`.
+### Numbered betas
+
+With `4.8` live, `"v1"` selects `4.8.51`, `"v2"` selects `4.8.52`, and so on
+through `"v5"` for `4.8.55`. The same aliases work in lookups, comparisons,
+and `update_assets()`. To check availability without fetching character data,
+call `(await hsr.get_versions()).resolve("v2")`.
+
+Each alias requires the exact base build. An intermediate revision displayed
+as `4.8.51 (17772778)` has its own data and leaves the numbering unchanged.
+Pass its full ID to select it, for example
+`await hsr.fetch_character_details(1514, "4.8.51+17772778")`.
+
+If the manifest only goes up to `4.8.52`, requesting `"v5"` raises
+`VersionError` with a list of IDs you can use instead.
+
+```text
+'v5' (4.8.55) is unavailable. Current beta versions: 4.8.51, 4.8.51+17772778, 4.8.52.
+```
+
+The list reflects the manifest used for the request. If a new beta has appeared
+since your last lookup, `await hsr.update_assets("v2")` checks the latest manifest
+and downloads that build if available. A build retired from the manifest raises
+`VersionError` once the cache is refreshed.
 
 ## Update JSON
 
