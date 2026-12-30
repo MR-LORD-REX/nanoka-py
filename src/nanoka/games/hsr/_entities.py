@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import unicodedata
 from dataclasses import dataclass
 from functools import partial
 from typing import Any, Generic, TypeVar
@@ -20,14 +19,13 @@ from ...errors import (
     VersionError,
 )
 from ...models import Comparison
-from ._catalogs import Catalog, check_catalog, validate_model
+from ._catalogs import Catalog, catalog_entries, check_catalog, normalized_name, validate_model
 from ._manifest import LANGUAGES, language, versions_for
 from .models.characters import CharacterDetail
-from .models.common import Details
+from .models.common import CatalogEntry, Details
 from .models.equipment import LightConeDetail, RelicSetDetail
 from .models.items import Achievements, ItemDetail
 from .models.monsters import MonsterDetail
-from .text import plain_text
 
 Selector = str | tuple[str, str] | None
 T = TypeVar("T", bound=Details)
@@ -48,16 +46,11 @@ MONSTER = Entity("monster", MonsterDetail, Comparison[MonsterDetail])
 ENTITIES: tuple[Entity[Any], ...] = (CHARACTER, LIGHTCONE, RELICSET, MONSTER)
 
 
-def _normalized(value: str) -> str:
-    text = unicodedata.normalize("NFKC", plain_text(value)).casefold()
-    return " ".join(text.split())
-
-
 def _identifier(value: int | str) -> str | int:
     if isinstance(value, str):
         value = value.strip()
         if value and not (value.isascii() and value.isdigit()):
-            normalized = _normalized(value)
+            normalized = normalized_name(value)
             if normalized:
                 return normalized
         elif value and len(value) <= 20:
@@ -93,6 +86,17 @@ async def _catalog(store: JsonStore, kind: str, build: str, lang: str) -> Catalo
     return value
 
 
+async def list_entities(
+    store: JsonStore, spec: Entity[T], version: str | None, lang: str, term: str | None = None
+) -> list[CatalogEntry]:
+    """Read names directly from one catalog without fetching individual details."""
+    manifest = await versions_for(store)
+    build = manifest.resolve(version)
+    locale = language(lang, manifest)
+    catalog = await _catalog(store, spec.kind, build, locale)
+    return catalog_entries(catalog, locale, term)
+
+
 def _match(catalogs: list[Catalog], name: str, lang: str) -> int | None:
     # Prefer exact matches in the requested locale before consulting translations.
     for fields in ((lang, "item_name", "ItemName", "name"), LANGUAGES):
@@ -101,7 +105,7 @@ def _match(catalogs: list[Catalog], name: str, lang: str) -> int | None:
             for catalog in catalogs
             for key, entry in catalog.items()
             if any(
-                isinstance(text := entry.get(field), str) and _normalized(text) == name
+                isinstance(text := entry.get(field), str) and normalized_name(text) == name
                 for field in fields
             )
         }

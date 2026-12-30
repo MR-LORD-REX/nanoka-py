@@ -32,7 +32,7 @@ from .characters import (
     TraceLevel,
     VoiceActors,
 )
-from .common import Effect, Material, SkillLevel
+from .common import CatalogEntry, Effect, Material, SkillLevel
 from .endgame import (
     Anomaly,
     ApocalypticShadow,
@@ -62,6 +62,7 @@ __all__ = [
     "Anomaly",
     "ApocalypticShadow",
     "BossConfig",
+    "CatalogEntry",
     "Challenge",
     "CharacterDetail",
     "CharacterGeneral",

@@ -12,23 +12,35 @@ from ..._store import JsonStore
 from ...cache import RamCache
 from ...errors import InvalidArgumentError, PureFictionWarning
 from ...models import Comparison, UpdateReport, Versions
-from ._catalogs import ANOMALY, FICTION, HALL, ODYSSEY, SHADOW
+from ._catalogs import ANOMALY, FICTION, HALL, ODYSSEY, SHADOW, search_term
 from ._character_sections import select_section, validate_section
 from ._endgame import (
     fetch_season,
     list_seasons,
+    search_seasons,
     select_difficulty,
     select_stage,
     validate_difficulty,
     validate_stage,
 )
-from ._entities import CHARACTER, ITEM, LIGHTCONE, MONSTER, RELICSET, Selector, achievements, fetch
+from ._entities import (
+    CHARACTER,
+    ITEM,
+    LIGHTCONE,
+    MONSTER,
+    RELICSET,
+    Selector,
+    achievements,
+    fetch,
+    list_entities,
+)
 from ._manifest import versions_for
 from ._update import update
 from .models import (
     Achievements,
     Anomaly,
     ApocalypticShadow,
+    CatalogEntry,
     CharacterCharaInfo,
     CharacterDetail,
     CharacterEnhanced,
@@ -74,6 +86,11 @@ class HSRClient:
     Wherever a build is accepted, use its exact ID or an alias such as
     `live`, `beta`, `latest`, or `v1` through `v5`. Numbered aliases select
     the current live release's .51 through .55 builds when published.
+
+    Catalog lists and searches use one build (default: highest beta) and the
+    client's language. Searches match a nonempty substring of the display
+    name, ignoring case, extra whitespace and game markup. Results are sorted
+    by numeric ID. No matches return an empty list.
 
     Args:
         cache_dir: Directory created when the first JSON document is saved.
@@ -157,6 +174,46 @@ class HSRClient:
             DataError: The provider returned malformed data.
         """
         return await update(self._store, version, lang, all=all)
+
+    async def list_characters(self, version: str | None = None) -> list[CatalogEntry]:
+        """List character IDs and localized names for one build."""
+        return await list_entities(self._store, CHARACTER, version, self.lang)
+
+    async def search_characters(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find all characters whose names contain the query."""
+        return await list_entities(self._store, CHARACTER, version, self.lang, search_term(query))
+
+    async def list_lightcones(self, version: str | None = None) -> list[CatalogEntry]:
+        """List light cone IDs and localized names for one build."""
+        return await list_entities(self._store, LIGHTCONE, version, self.lang)
+
+    async def search_lightcones(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find all light cones whose names contain the query."""
+        return await list_entities(self._store, LIGHTCONE, version, self.lang, search_term(query))
+
+    async def list_items(self, version: str | None = None) -> list[CatalogEntry]:
+        """List item IDs and localized names for one build."""
+        return await list_entities(self._store, ITEM, version, self.lang)
+
+    async def search_items(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find all items whose names contain the query."""
+        return await list_entities(self._store, ITEM, version, self.lang, search_term(query))
+
+    async def list_relicsets(self, version: str | None = None) -> list[CatalogEntry]:
+        """List relic set IDs and localized names for one build."""
+        return await list_entities(self._store, RELICSET, version, self.lang)
+
+    async def search_relicsets(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find all relic sets whose names contain the query."""
+        return await list_entities(self._store, RELICSET, version, self.lang, search_term(query))
+
+    async def list_monsters(self, version: str | None = None) -> list[CatalogEntry]:
+        """List monster template IDs and localized names, excluding stage variants."""
+        return await list_entities(self._store, MONSTER, version, self.lang)
+
+    async def search_monsters(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find all monster templates whose names contain the query."""
+        return await list_entities(self._store, MONSTER, version, self.lang, search_term(query))
 
     @overload
     async def fetch_character_details(
@@ -694,7 +751,13 @@ class HSRClient:
         Returns:
             All, live and upcoming IDs. A build without this mode has empty lists.
         """
-        return await list_seasons(self._store, HALL, version)
+        return await list_seasons(self._store, HALL, version, self.lang)
+
+    async def search_forgottenhall(
+        self, query: str, version: str | None = None
+    ) -> list[CatalogEntry]:
+        """Find Forgotten Hall / Memory of Chaos seasons whose names contain the query."""
+        return await search_seasons(self._store, HALL, query, version, self.lang)
 
     async def fetch_forgottenhall(
         self, id: int, version: str | None = None, *, stage: int | None = None
@@ -729,7 +792,11 @@ class HSRClient:
         Returns:
             All, live and upcoming IDs. A build without this mode has empty lists.
         """
-        return await list_seasons(self._store, ODYSSEY, version)
+        return await list_seasons(self._store, ODYSSEY, version, self.lang)
+
+    async def search_odyssey(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find Odyssey seasons whose names contain the query."""
+        return await search_seasons(self._store, ODYSSEY, query, version, self.lang)
 
     async def fetch_odyssey(
         self,
@@ -768,7 +835,13 @@ class HSRClient:
         Returns:
             All, live and upcoming IDs. A build without this mode has empty lists.
         """
-        return await list_seasons(self._store, SHADOW, version)
+        return await list_seasons(self._store, SHADOW, version, self.lang)
+
+    async def search_apocalyptic_shadow(
+        self, query: str, version: str | None = None
+    ) -> list[CatalogEntry]:
+        """Find Apocalyptic Shadow seasons whose names contain the query."""
+        return await search_seasons(self._store, SHADOW, query, version, self.lang)
 
     async def fetch_apocalyptic_shadow(
         self, id: int, version: str | None = None, *, stage: int | None = None
@@ -803,7 +876,11 @@ class HSRClient:
         Returns:
             All, live and upcoming IDs. A build without this mode has empty lists.
         """
-        return await list_seasons(self._store, ANOMALY, version)
+        return await list_seasons(self._store, ANOMALY, version, self.lang)
+
+    async def search_anomaly(self, query: str, version: str | None = None) -> list[CatalogEntry]:
+        """Find Anomaly Arbitration seasons whose names contain the query."""
+        return await search_seasons(self._store, ANOMALY, query, version, self.lang)
 
     async def fetch_anomaly(self, id: int, version: str | None = None) -> Anomaly:
         """Fetch the Anomaly Arbitration season for a listed ID.
@@ -834,7 +911,18 @@ class HSRClient:
             All, live and upcoming IDs. A build without this mode has empty lists.
         """
         _warn_pure_fiction()
-        return await list_seasons(self._store, FICTION, version)
+        return await list_seasons(self._store, FICTION, version, self.lang)
+
+    async def search_purefiction(
+        self, query: str, version: str | None = None
+    ) -> list[CatalogEntry]:
+        """Find Pure Fiction seasons whose names contain the query.
+
+        Deprecated:
+            Pure Fiction is scheduled for removal in game version 5.0.
+        """
+        _warn_pure_fiction()
+        return await search_seasons(self._store, FICTION, query, version, self.lang)
 
     async def fetch_purefiction(
         self, id: int, version: str | None = None, *, stage: int | None = None

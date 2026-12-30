@@ -31,6 +31,13 @@ _PATHS = {
 _RARITIES = {"Normal": 1, "NotNormal": 2, "Rare": 3, "VeryRare": 4, "SuperRare": 5}
 
 
+class CatalogEntry(BaseModel):
+    """A catalog ID and its plain-text display name, if published."""
+
+    id: int
+    name: str | None
+
+
 class GameData(BaseModel):
     """Retain new provider fields when the game introduces a new mechanic."""
 

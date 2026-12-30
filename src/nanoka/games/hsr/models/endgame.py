@@ -8,17 +8,18 @@ from typing import Any, Literal, TypeAlias
 from pydantic import BaseModel, Field, JsonValue, computed_field, field_validator
 
 from .._images import image
-from .common import Effect, GameData, Icon, Number
+from .common import CatalogEntry, Effect, GameData, Icon, Number
 
 OdysseyDifficultyName: TypeAlias = Literal["easy", "normal", "hard", "sojourner"]
 
 
 class EndgameIDs(BaseModel):
-    """Season IDs for one mode, in ascending numeric order."""
+    """Season availability and named catalog entries, in ascending numeric order."""
 
     all: list[int]
     live: list[int]
     upcoming: list[int]
+    entries: list[CatalogEntry] = Field(default_factory=list)
 
 
 class Schedule(GameData):

@@ -7,8 +7,17 @@ from typing import TypeVar
 
 from ..._store import Document, JsonStore
 from ...errors import DataError, InvalidArgumentError, NotFoundError
-from ._catalogs import ANOMALY, HALL, Mode, check_catalog, validate_model
+from ._catalogs import (
+    ANOMALY,
+    HALL,
+    Mode,
+    catalog_entries,
+    check_catalog,
+    search_term,
+    validate_model,
+)
 from ._manifest import language, versions_for
+from .models.common import CatalogEntry
 from .models.endgame import (
     ApocalypticShadow,
     EndgameIDs,
@@ -118,9 +127,12 @@ def classify(
     return result
 
 
-async def list_seasons(store: JsonStore, mode: Mode[Season], version: str | None) -> EndgameIDs:
+async def list_seasons(
+    store: JsonStore, mode: Mode[Season], version: str | None, lang: str
+) -> EndgameIDs:
     manifest = await versions_for(store)
     build = manifest.resolve(version)
+    locale = language(lang, manifest)
     catalog = await _catalog(store, mode, build)
     schedules = list(catalog.values())
     live = None
@@ -131,7 +143,23 @@ async def list_seasons(store: JsonStore, mode: Mode[Season], version: str | None
     ):
         # Historical IDs removed from the live catalog must not become "upcoming".
         live = await _catalog(store, mode, manifest.live)
-    return classify(schedules, now=datetime.now(UTC), live=live, anomaly=mode == ANOMALY)
+    result = classify(schedules, now=datetime.now(UTC), live=live, anomaly=mode == ANOMALY)
+    result.entries = catalog_entries(
+        {key: row.model_dump() for key, row in catalog.items()}, locale
+    )
+    return result
+
+
+async def search_seasons(
+    store: JsonStore, mode: Mode[Season], query: str, version: str | None, lang: str
+) -> list[CatalogEntry]:
+    """Search season names without reading details or the live fallback calendar."""
+    term = search_term(query)
+    manifest = await versions_for(store)
+    build = manifest.resolve(version)
+    locale = language(lang, manifest)
+    catalog = await _catalog(store, mode, build)
+    return catalog_entries({key: row.model_dump() for key, row in catalog.items()}, locale, term)
 
 
 def parse_season(mode: Mode[S], schedule: Schedule, build: str, locale: str, data: Document) -> S:

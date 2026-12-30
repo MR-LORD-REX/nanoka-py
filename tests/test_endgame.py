@@ -14,6 +14,7 @@ from nanoka.games.hsr._endgame import classify
 from nanoka.games.hsr.models import (
     Anomaly,
     ApocalypticShadow,
+    CatalogEntry,
     EndgameIDs,
     ForgottenHall,
     Odyssey,
@@ -26,7 +27,17 @@ from nanoka.games.hsr.models import (
 async def test_hall_and_events(cdn):
     async with cdn.client() as client:
         ids = await client.list_forgottenhall()
-        assert ids == EndgameIDs(all=[10, 12, 13, 17], live=[13], upcoming=[17])
+        assert ids == EndgameIDs(
+            all=[10, 12, 13, 17],
+            live=[13],
+            upcoming=[17],
+            entries=[
+                CatalogEntry(id=10, name="Static Hall"),
+                CatalogEntry(id=12, name="Past"),
+                CatalogEntry(id=13, name="Hall"),
+                CatalogEntry(id=17, name="Future"),
+            ],
+        )
         hall = await client.fetch_forgottenhall(id=ids.live[0])
         assert isinstance(hall, ForgottenHall)
         assert hall.id == 13 and hall.version == BETA
@@ -46,7 +57,12 @@ async def test_odyssey_missing_on_live_and_beta_only_season(cdn):
         with pytest.raises(NotFoundError):
             await client.fetch_odyssey(4001, LIVE)
         ids = await client.list_odyssey()
-        assert ids == EndgameIDs(all=[4001], live=[], upcoming=[4001])
+        assert ids == EndgameIDs(
+            all=[4001],
+            live=[],
+            upcoming=[4001],
+            entries=[CatalogEntry(id=4001, name="First Stellar Voyage")],
+        )
         data = await client.fetch_odyssey(ids.upcoming[0])
         assert isinstance(data, Odyssey)
         assert data.difficulty[0].name == "Easy"
@@ -58,8 +74,17 @@ async def test_odyssey_missing_on_live_and_beta_only_season(cdn):
 
 async def test_anomaly_inference_from_live_build(cdn):
     async with cdn.client() as client:
-        assert await client.list_anomaly() == EndgameIDs(all=[9, 12, 13], live=[12], upcoming=[13])
-        assert await client.list_anomaly(LIVE) == EndgameIDs(all=[9, 12], live=[12], upcoming=[])
+        entries = [
+            CatalogEntry(id=9, name="Earlier"),
+            CatalogEntry(id=12, name="King"),
+            CatalogEntry(id=13, name="Wayward Child"),
+        ]
+        assert await client.list_anomaly() == EndgameIDs(
+            all=[9, 12, 13], live=[12], upcoming=[13], entries=entries
+        )
+        assert await client.list_anomaly(LIVE) == EndgameIDs(
+            all=[9, 12], live=[12], upcoming=[], entries=entries[:2]
+        )
         data = await client.fetch_anomaly(13)
         assert isinstance(data, Anomaly)
         assert data.id == 13 and data.boss_config.hard_name == "Plight"
@@ -71,7 +96,8 @@ async def test_official_live_window_precedes_undated_anomaly(cdn):
     live = cdn.documents[f"hsr/{LIVE}/maze_peak.json"]
     live["9"].update(live_begin="2000-01-01", live_end="2100-01-01")
     async with cdn.client() as client:
-        assert await client.list_anomaly() == EndgameIDs(all=[9, 12, 13], live=[9], upcoming=[13])
+        ids = await client.list_anomaly()
+        assert ids.all == [9, 12, 13] and ids.live == [9] and ids.upcoming == [13]
         assert (await client.fetch_anomaly(9)).schedule.live_begin is None
         assert (await client.fetch_anomaly(9, LIVE)).schedule.live_begin.year == 2000
 
@@ -79,7 +105,12 @@ async def test_official_live_window_precedes_undated_anomaly(cdn):
 async def test_anomaly_not_in_beta_does_not_promote_old_season(cdn):
     del cdn.documents[f"hsr/{BETA}/maze_peak.json"]["12"]
     async with cdn.client() as client:
-        assert await client.list_anomaly() == EndgameIDs(all=[9, 13], live=[], upcoming=[13])
+        assert await client.list_anomaly() == EndgameIDs(
+            all=[9, 13],
+            live=[],
+            upcoming=[13],
+            entries=[CatalogEntry(id=9, name="Earlier"), CatalogEntry(id=13, name="Wayward Child")],
+        )
 
 
 async def test_shadow(cdn):
